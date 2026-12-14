@@ -1,0 +1,4186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASE 013 — The Grand Noir Hotel</title>
+
+<!--
+    Student: Samama Deniz Cetinkaya
+    Course: CSCY 1200
+    Instructor: Parker Evans
+    Project: The Interactive State Machine
+    Game: CASE 013
+    Version: 3.1
+-->
+
+<style>
+
+:root {
+    --gold: #c8ad80;
+    --cream: #e9e2d6;
+    --dark: #080c10;
+    --red: #873039;
+    --muted: #a5aaa9;
+    --border: rgba(200,173,128,.35);
+    --panel: rgba(8,13,18,.94);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--dark);
+    color: var(--cream);
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+button {
+    font: inherit;
+    color: var(--cream);
+    background: #10171de8;
+    border: 1px solid var(--border);
+    padding: 13px 22px;
+    cursor: pointer;
+    transition: .25s;
+}
+
+button:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: #514334;
+    color: white;
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--gold);
+}
+
+button.primary {
+    background: var(--red);
+}
+
+h1, h2, h3 {
+    font-weight: normal;
+}
+
+p {
+    line-height: 1.8;
+}
+
+img {
+    max-width: 100%;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.eyebrow {
+    color: var(--gold);
+    font: 11px Arial, sans-serif;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+#background {
+    position: fixed;
+    inset: 0;
+    background-color: #080c10;
+    background-size: cover;
+    background-position: center;
+    z-index: -2;
+}
+
+#shade {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        #0005,
+        #0002 30%,
+        #000b
+    );
+    z-index: -1;
+    pointer-events: none;
+}
+
+#screen {
+    min-height: 100dvh;
+    padding: 105px 5% 40px;
+}
+
+#screen.menu-screen {
+    padding: 0;
+}
+
+#screen.fade {
+    animation: fadeIn .55s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: #080c10f2;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 4%;
+    font-family: Arial, sans-serif;
+}
+
+.hud-title {
+    color: var(--gold);
+    font-size: 19px;
+    letter-spacing: 3px;
+}
+
+.hud-item {
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.hud-item strong {
+    display: block;
+    color: var(--cream);
+    font-size: 14px;
+    margin-top: 5px;
+}
+
+.hud-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+}
+
+.hud-actions button {
+    font-size: 12px;
+    padding: 9px 13px;
+}
+
+.progress {
+    width: 85px;
+    height: 3px;
+    background: #ffffff20;
+    margin-top: 5px;
+}
+
+.progress span {
+    display: block;
+    height: 100%;
+    background: var(--gold);
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 25px;
+}
+
+.section-title {
+    font-size: clamp(32px,5vw,58px);
+    margin: 12px 0;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.spacer {
+    flex: 1;
+}
+
+/* MAIN MENU */
+
+.main-menu {
+    position: relative;
+    width: 100%;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: #050709;
+}
+
+.menu-art {
+    position: relative;
+    width: min(100vw,177.6vh);
+    margin: auto;
+}
+
+.menu-art img {
+    display: block;
+    width: 100%;
+}
+
+.menu-hotspot {
+    position: absolute;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 0;
+}
+
+.menu-hotspot:hover:not(:disabled) {
+    background: #c8ad8015;
+    border-color: var(--gold);
+    box-shadow: 0 0 20px #c8ad8044;
+}
+
+.menu-new {
+    left: 5.3%;
+    top: 52.7%;
+    width: 23.1%;
+    height: 6.6%;
+}
+
+.menu-help {
+    left: 5.3%;
+    top: 60.6%;
+    width: 23.1%;
+    height: 6.6%;
+}
+
+.menu-settings {
+    left: 5.3%;
+    top: 68.5%;
+    width: 23.1%;
+    height: 6.6%;
+}
+
+.menu-fallback {
+    text-align: center;
+    padding: 50px;
+}
+
+.menu-fallback h1 {
+    font-size: 90px;
+}
+
+/* CINEMATIC SCREENS */
+
+.cinematic {
+    min-height: calc(100dvh - 150px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.scene-location {
+    position: absolute;
+    top: 110px;
+    left: 5%;
+    background: #080c10b8;
+    padding: 12px 20px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    font-size: 13px;
+}
+
+.dialogue {
+    width: 100%;
+    max-width: 1150px;
+    margin: 0 auto;
+    background: #070b10ed;
+    border-top: 2px solid var(--gold);
+    border-bottom: 1px solid var(--border);
+    padding: 25px 30px;
+    box-shadow: 0 10px 60px #0009;
+}
+
+.speaker {
+    color: var(--gold);
+    font-size: 19px;
+}
+
+.dialogue-text {
+    font-size: clamp(17px,2vw,23px);
+    min-height: 90px;
+    line-height: 1.7;
+}
+
+/* CHARACTER SELECTION */
+
+.profile-art {
+    position: relative;
+    max-width: 1250px;
+    margin: 20px auto;
+    background: #080c10;
+    border: 1px solid var(--border);
+}
+
+.profile-art img {
+    width: 100%;
+    display: block;
+}
+
+.detective-choice {
+    position: absolute;
+    top: 12%;
+    height: 78%;
+    width: 24%;
+    background: transparent;
+    border: 2px solid transparent;
+    padding: 0;
+}
+
+.detective-choice:hover:not(:disabled),
+.detective-choice.selected {
+    background: #c8ad8010;
+    border-color: var(--gold);
+    box-shadow: inset 0 0 25px #c8ad8033;
+}
+
+.selection-footer {
+    max-width: 1250px;
+    margin: auto;
+    text-align: center;
+}
+
+.name-buttons {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 8px;
+}
+
+.name-buttons button.selected {
+    border-color: var(--gold);
+    background: #514334;
+}
+
+/* INVESTIGATION HUB */
+
+.location-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit,minmax(230px,1fr));
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.location-card {
+    min-height: 200px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    text-align: left;
+    padding: 20px;
+    background-size: cover;
+    background-position: center;
+}
+
+.location-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        transparent,
+        #000e
+    );
+}
+
+.location-card > * {
+    position: relative;
+}
+
+.location-card h3 {
+    font-size: 24px;
+    margin: 8px 0;
+}
+
+.location-card small {
+    color: #d5d5d5;
+}
+
+.profile-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* POINT-AND-CLICK EVIDENCE */
+
+.investigation-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0,1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.file-list {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 16px;
+}
+
+.file-list button {
+    width: 100%;
+    text-align: left;
+    margin-top: 10px;
+    padding: 13px;
+}
+
+.file-list button.active {
+    border-color: var(--gold);
+    background: #c8ad8020;
+}
+
+.viewer {
+    background: #080c10f5;
+    border: 1px solid var(--border);
+    padding: 15px;
+}
+
+.viewer-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.viewer-header button {
+    padding: 8px 12px;
+}
+
+.evidence-scroll {
+    max-height: 70vh;
+    overflow: auto;
+    background: #030507;
+}
+
+.evidence-image {
+    position: relative;
+    cursor: crosshair;
+    user-select: none;
+}
+
+.evidence-image img {
+    display: block;
+    width: 100%;
+    pointer-events: none;
+}
+
+.clue-marker {
+    position: absolute;
+    border: 2px solid #c83f48;
+    border-radius: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+    box-shadow: 0 0 12px #c83f4844;
+}
+
+.feedback {
+    color: var(--gold);
+    min-height: 35px;
+    margin-top: 15px;
+    line-height: 1.7;
+}
+
+.evidence-hint {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* SUSPECT INTERVIEWS */
+
+.suspect-tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.suspect-tabs button {
+    flex: 1;
+    min-width: 150px;
+}
+
+.suspect-tabs button.active {
+    border-color: var(--gold);
+}
+
+.interview-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 20px;
+}
+
+.portrait {
+    min-height: 350px;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid var(--border);
+}
+
+.question-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.question-list button {
+    text-align: left;
+}
+
+/* EVIDENCE BOARD */
+
+.board {
+    padding: 25px;
+    border: 8px solid #211a15;
+    background: #453329;
+    box-shadow: 0 10px 40px #0009;
+}
+
+.board-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit,minmax(160px,1fr));
+    gap: 20px;
+}
+
+.evidence-note {
+    background: #e0d6bf;
+    color: #30291f;
+    padding: 10px;
+    box-shadow: 3px 6px 12px #0006;
+    transform: rotate(-1deg);
+    text-align: left;
+}
+
+.evidence-note:nth-child(even) {
+    transform: rotate(1deg);
+}
+
+.evidence-note img {
+    width: 100%;
+    aspect-ratio: 16/10;
+    object-fit: cover;
+}
+
+.evidence-note:hover:not(:disabled) {
+    background: #f4ead5;
+    color: #30291f;
+    transform: rotate(0);
+}
+
+.evidence-note.selected {
+    outline: 3px solid #b3313c;
+}
+
+.analysis-panel {
+    margin-top: 20px;
+}
+
+/* FINAL ACCUSATION */
+
+.accusation-options {
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.accusation-options button {
+    min-height: 90px;
+}
+
+.accusation-options button.selected {
+    background: #702b32;
+    border-color: #e4a0a5;
+}
+
+.ending {
+    min-height: calc(100dvh - 150px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.ending h1 {
+    font-size: clamp(50px,8vw,100px);
+    margin: 15px 0;
+    text-shadow: 0 5px 25px black;
+}
+
+.ending-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+    border-top: 1px solid var(--border);
+    padding: 20px 0;
+}
+
+.ending-stats strong {
+    display: block;
+    color: var(--gold);
+    font-size: 25px;
+}
+
+/* MODALS */
+
+dialog {
+    width: min(1100px,94vw);
+    max-height: 90vh;
+    overflow: auto;
+    background: #10171d;
+    color: var(--cream);
+    border: 1px solid var(--gold);
+    padding: 25px;
+}
+
+dialog::backdrop {
+    background: #000d;
+    backdrop-filter: blur(5px);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.modal-header h2 {
+    margin: 0;
+}
+
+.modal-image {
+    display: block;
+    width: 100%;
+}
+
+#toast {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 100;
+    background: #11191ff5;
+    border-left: 3px solid var(--gold);
+    padding: 18px 25px;
+    max-width: min(420px,90vw);
+    opacity: 0;
+    pointer-events: none;
+    transition: .25s;
+}
+
+#toast.visible {
+    opacity: 1;
+}
+
+#toast.error {
+    border-color: #bd4650;
+}
+
+.return-button {
+    margin-top: 25px;
+}
+
+.debug-details {
+    margin-top: 15px;
+    color: var(--muted);
+    font: 12px Arial,sans-serif;
+    line-height: 1.8;
+}
+
+@media(max-width:850px) {
+
+    #screen {
+        padding-top: 175px;
+    }
+
+    #screen.menu-screen {
+        padding: 0;
+    }
+
+    .investigation-layout,
+    .interview-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .name-buttons,
+    .accusation-options {
+        grid-template-columns: repeat(2,1fr);
+    }
+
+    .hud-actions {
+        margin-left: 0;
+    }
+
+    .scene-location {
+        top: 170px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+
+/* Keep the complete illustration separate from the dialogue. */
+#hud { position: sticky; top: 0; }
+#screen:not(.menu-screen) { padding-top: 24px; }
+.intro-layout { min-height: 0; gap: 12px; justify-content: flex-start; }
+.intro-layout .scene-location { position: static; order: -1; padding: 6px 0; background: none; }
+.intro-art { width: 100%; text-align: center; }
+.intro-art img { display: block; width: 100%; height: auto; max-height: 52vh; object-fit: contain; margin: auto; }
+.intro-layout .dialogue { padding: 16px 22px; }
+.intro-layout .dialogue-text { min-height: 0; }
+/* Fit the whole evidence at 100%; keep the marker on the image itself. */
+.evidence-scroll { max-height: 55vh; overflow: auto; }
+.evidence-image, #archiveImage { margin-inline: auto; }
+.evidence-image img, #archiveImage img {
+    display: block; width: 100%; height: auto; max-width: none;
+}
+.intro-layout.intro-final {
+    min-height: calc(100dvh - 150px);
+    justify-content: flex-end;
+}
+.intro-final .scene-location { position: absolute; top: 110px; left: 5%; }
+.clue-marker { border-radius: 12%; }
+
+/* Final confrontation only */
+.confrontation-layout {
+    gap: 16px;
+    justify-content: flex-end;
+}
+.confrontation-portrait {
+    display: flex;
+    justify-content: center;
+    min-height: 0;
+}
+.confrontation-portrait img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 42dvh;
+    object-fit: contain;
+    border: 1px solid var(--border);
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="background"></div>
+<div id="shade"></div>
+
+<header id="hud" class="hidden"></header>
+
+<main id="screen"></main>
+
+<dialog id="modal"></dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+
+"use strict";
+
+/* ========================================
+   1. IMAGE ASSETS
+======================================== */
+
+const ASSETS = {
+
+    main: "images/main-image.png",
+
+    hotel: "images/hotel-exterior.png",
+    lobby: "images/hotel-lobby.png",
+    corridor: "images/hotel-corridor.png",
+    suite: "images/vip-suite.png",
+
+    vipCorridor: "images/vip-corridor.png",
+    serviceCorridor: "images/service-corridor.png",
+
+    restaurant: "images/hotel-restaurant.png",
+    bar: "images/hotel-bar.png",
+    rooftop: "images/hotel-rooftop.png",
+    basement: "images/hotel-basement.png",
+
+    security: "images/security-room.png",
+    office: "images/archive-room.png",
+    laboratory: "images/forensic-lab.png",
+    interrogation: "images/investigation-room.png",
+
+    board: "images/evidence-board.png",
+
+    introArrival: "images/intro-arrival.png",
+    introLobby: "images/intro-lobby.png",
+    introDiscovery: "images/intro-discovery.png",
+
+    detectives: "images/detective-selection.png",
+    team: "images/meet-your-team.png",
+    suspects: "images/suspect-profiles.png",
+    witnesses: "images/witness-profiles.png",
+
+    Victor: "images/victor.png",
+    Adrian: "images/adrian.png",
+    Claire: "images/claire-monroe.png",
+    Eleanor: "images/eleanor-grant.png",
+    Julian: "images/julian-cross.png",
+
+    employee: "images/witness-employee.png",
+
+    accusation: "images/final-accusation.png",
+    arrest: "images/claire-arrest.png",
+
+    E01: "images/e01-crime-scene.png",
+    E02: "images/e02-letter-desk.png",
+    E03: "images/e03-security-desk.png",
+    E04: "images/e04-business-contract.png",
+    E05: "images/e05-phone-messages.png",
+    E06: "images/e06-restaurant-receipt.png",
+    E07: "images/e07-security-camera.png",
+    E08: "images/e08-forensic-report.png",
+    E09: "images/e09-witness-statements.png",
+    E10: "images/e10-housekeeping-request.png",
+
+    win: "images/ending-win.png",
+    neutral: "images/ending-neutral.png",
+    fail: "images/ending-fail.png"
+};
+
+
+/* ========================================
+   2. INTERACTIVE HOTSPOTS
+
+   Coordinates are percentages.
+   x and y represent the center.
+   w and h represent the clickable area.
+
+   Adjust after testing the actual images.
+======================================== */
+
+const HOTSPOTS = {
+    E01: { x:18, y:72, w:15, h:10 },
+    E02: { x:73, y:65, w:36, h:43 },
+    E03: { x:52, y:74, w:24, h:6 },
+    E04: { x:55, y:53, w:35, h:57 },
+    E05: { x:51, y:48, w:22, h:53 },
+    E06: { x:59, y:42, w:24, h:12 },
+    E07: { x:75, y:61, w:18, h:26 },
+    E08: { x:61, y:63, w:34, h:19 },
+    E09: { x:52, y:34, w:49, h:18 },
+    E10: { x:49, y:32, w:60, h:12 }
+};
+
+/*
+   Enable only while testing hotspot positions.
+
+   Clicking an evidence image will display
+   its percentage coordinates.
+
+   Set to false before final submission.
+*/
+
+const DEBUG_HOTSPOTS = false;
+
+
+/* ========================================
+   3. DETECTIVE DATA
+======================================== */
+
+const detectives = [
+
+    {
+        name: "Alexander Morgan",
+        description:
+            "Calm under pressure. Observant and methodical."
+    },
+
+    {
+        name: "Ethan Blake",
+        description:
+            "Determined, analytical and persistent."
+    },
+
+    {
+        name: "Adrian Hayes",
+        description:
+            "Patient, intuitive and attentive to detail."
+    },
+
+    {
+        name: "Daniel Reed",
+        description:
+            "Experienced, focused and quietly confident."
+    }
+];
+
+
+/* ========================================
+   4. SUSPECT DATA
+======================================== */
+
+const suspects = [
+
+    {
+        name: "Victor Sterling",
+        role: "Business Partner",
+        image: "Victor",
+
+        answers: [
+
+            "Richard and I were business partners for years. We had disagreements, but business is business.",
+
+            "I met him at 9:30. Later, I went to the hotel bar. You can ask the staff.",
+
+            "Yes, I was angry with him. That does not make me a murderer."
+        ]
+    },
+
+    {
+        name: "Eleanor Grant",
+        role: "Hotel Manager",
+        image: "Eleanor",
+
+        answers: [
+
+            "Mr. Blackwood was one of our VIP guests. I was responsible for his accommodation.",
+
+            "I was attending to hotel operations that evening.",
+
+            "My priority is the safety of our guests, Detective."
+        ]
+    },
+
+    {
+        name: "Adrian Blackwood",
+        role: "Younger Brother",
+        image: "Adrian",
+
+        answers: [
+
+            "Richard was my brother. Our relationship was not always easy.",
+
+            "We had dinner together at eight. After that, we went our separate ways.",
+
+            "We had family disagreements. I never wanted anything like this to happen."
+        ]
+    },
+
+    {
+        name: "Claire Monroe",
+        role: "Personal Assistant",
+        image: "Claire",
+
+        answers: [
+
+            "I managed Richard's appointments and confidential documents.",
+
+            "I did not visit his suite that night.",
+
+            "I have already told you everything I know."
+        ]
+    },
+
+    {
+        name: "Julian Cross",
+        role: "Hotel Guest",
+        image: "Julian",
+
+        answers: [
+
+            "My connection to Mr. Blackwood is a private matter.",
+
+            "I was at the hotel that evening. I cannot account for every minute.",
+
+            "You seem to have already made up your mind about me, Detective."
+        ]
+    }
+];
+
+const questions = [
+
+    "What was your relationship with Richard Blackwood?",
+
+    "Where were you between 10:30 and 11:00 PM?",
+
+    "Is there anything you have not told us?"
+];
+
+
+/* ========================================
+   5. EVIDENCE DATABASE
+======================================== */
+
+const evidence = [
+
+    {
+        id: "E01",
+        name: "Crime Scene Photograph",
+        type: "Photograph",
+        hint: "Look closely at the objects near the desk.",
+        note: "A damaged personal accessory was found near the victim's desk."
+    },
+
+    {
+        id: "E02",
+        name: "Mysterious Letter",
+        type: "Written Document",
+        hint: "Read the correspondence carefully.",
+        note: "The letter suggests a serious financial disagreement."
+    },
+
+    {
+        id: "E03",
+        name: "Hotel Key Card Records",
+        type: "Digital Record",
+        hint: "Compare the recorded entries with the estimated time of death.",
+        note: "An access entry during the relevant time period requires further investigation."
+    },
+
+    {
+        id: "E04",
+        name: "Business Contract",
+        type: "Confidential Document",
+        hint: "Pay attention to confidentiality and disclosure information.",
+        note: "The document raises questions about the handling of confidential information."
+    },
+
+    {
+        id: "E05",
+        name: "Phone Messages",
+        type: "Digital Screenshot",
+        hint: "Look for a conversation that changes in tone.",
+        note: "A conversation indicates that Richard had discovered a serious problem."
+    },
+
+    {
+        id: "E06",
+        name: "Restaurant Receipt",
+        type: "Photograph",
+        hint: "Examine the transaction details.",
+        note: "The receipt supports part of the victim's evening timeline."
+    },
+
+    {
+        id: "E07",
+        name: "Security Camera Photograph",
+        type: "Surveillance Photograph",
+        hint: "Look beyond the person's identity. Examine smaller details.",
+        note: "The surveillance image contains a detail worth comparing with physical evidence."
+    },
+
+    {
+        id: "E08",
+        name: "Forensic Report",
+        type: "Written Document",
+        hint: "Examine the laboratory findings.",
+        note: "The report contains evidence of physical contact during a struggle."
+    },
+
+    {
+        id: "E09",
+        name: "Witness Statements",
+        type: "Written Document",
+        hint: "Compare the statements with the suspects' accounts.",
+        note: "A witness statement may support one of the suspects' alibis."
+    },
+
+    {
+        id: "E10",
+        name: "Housekeeping Request",
+        type: "Digital Record",
+        hint: "Check the request time and the account information.",
+        note: "The origin of the cleaning request requires further investigation."
+    }
+];
+
+
+/* ========================================
+   6. BLUEPRINT VARIABLES
+======================================== */
+
+let Evidence_Count;
+let Evidence_Collected;
+
+let Suspects_Questioned;
+let Suspect_Questioned;
+
+let Secret_Revealed;
+let Selected_Suspect;
+let Detective_Name;
+
+
+/* Interface variables */
+
+let currentScene;
+let menuOpen;
+
+let detectiveIndex;
+let introIndex;
+
+let activeEvidence;
+let activeSuspect;
+let activeAnswer;
+
+let selectedEvidence;
+
+let zoomLevel;
+
+let animationEnabled = true;
+
+let typingTimer;
+let toastTimer;
+
+
+/* ========================================
+   7. STATE MACHINE
+======================================== */
+
+const sceneTitles = {
+
+    1: "Detective Selection",
+    2: "Case Briefing",
+    3: "Investigation Hub",
+    4: "Crime Scene",
+    5: "Witness Interviews",
+    6: "Suspect Interrogations",
+    7: "Security Investigation",
+    8: "Business Investigation",
+    9: "Forensic Investigation",
+    10: "Evidence Analysis",
+    11: "Final Confrontation",
+    12: "Final Accusation"
+};
+
+const allowedTransitions = {
+
+    1: [2],
+    2: [3],
+
+    3: [4,5,6,7,8,9,10,12],
+
+    4: [3],
+    5: [3],
+    6: [3],
+    7: [3],
+    8: [3],
+    9: [3],
+
+    10: [3,11],
+
+    11: [3],
+
+    12: [3]
+};
+
+const roomEvidence = {
+
+    4: [0,1],
+
+    5: [5,8],
+
+    7: [2,6,9],
+
+    8: [3,4],
+
+    9: [7]
+};
+
+const sceneBackgrounds = {
+
+    1: "hotel",
+    2: "hotel",
+    3: "lobby",
+    4: "suite",
+    5: "restaurant",
+    6: "interrogation",
+    7: "security",
+    8: "office",
+    9: "laboratory",
+    10: "board",
+    11: "interrogation",
+    12: "accusation"
+};
+
+/*
+   Required evidence for the winning ending:
+   E01, E03, E04, E05, E07, E08, E10
+*/
+
+const criticalEvidence = [0,2,3,4,6,7,9];
+
+
+/* ========================================
+   8. CINEMATIC INTRODUCTION
+======================================== */
+
+const introduction = [
+
+    {
+        image: "hotel",
+        location: "THE GRAND NOIR HOTEL",
+        speaker: "Narrator",
+
+        text:
+            "Beyond the illuminated windows of the Grand Noir Hotel, the city continues its ordinary night. Inside, however, something has gone terribly wrong."
+    },
+
+    {
+        image: "introArrival",
+        location: "7:00 PM — HOTEL ARRIVAL",
+        speaker: "Narrator",
+
+        text:
+            "Richard Blackwood arrives at the hotel and checks into his VIP suite at 7:15 PM."
+    },
+
+    {
+        image: "restaurant",
+        location: "8:00 PM — HOTEL RESTAURANT",
+        speaker: "Narrator",
+
+        text:
+            "Richard has dinner with his younger brother, Adrian Blackwood."
+    },
+
+    {
+        image: "vipCorridor",
+        location: "10:15 PM — VIP FLOOR",
+        speaker: "Narrator",
+
+        text:
+            "Richard is seen alive for the last time. Earlier that evening, he had met with his business partner, Victor Sterling. What happens next remains unknown."
+    },
+
+    {
+        image: "introDiscovery",
+        location: "11:30 PM — VIP SUITE",
+        speaker: "Narrator",
+
+        text:
+            "A housekeeper enters the suite after receiving a cleaning request. Moments later, the hotel becomes a crime scene."
+    },
+
+    {
+        image: "introLobby",
+        location: "THE INVESTIGATION BEGINS",
+        speaker: "Victoria Hayes",
+
+        text:
+            "Detective, we have five suspects. Their stories do not necessarily tell us everything. We need to investigate before anyone leaves."
+    },
+
+    {
+        image: "team",
+        location: "MEET YOUR TEAM",
+        speaker: "Olivia Carter",
+
+        text:
+            "The estimated time of death is between 10:30 and 11:00 PM. Nathan will examine the digital records, Victoria will assist with interviews, and I will examine the physical evidence."
+    },
+
+    {
+        image: "suspects",
+        location: "CASE 013 — SUSPECT PROFILES",
+        speaker: "Nathan Cole",
+
+        text:
+            "Five people have been identified as persons of interest. We should not assume anyone is guilty until the evidence supports our conclusion."
+    },
+
+    {
+        image: "witnesses",
+        location: "WITNESS PROFILES",
+        speaker: "Victoria Hayes",
+
+        text:
+            "The hotel staff have provided preliminary statements. Compare what they remember with the records and the suspects' accounts."
+    },
+
+    {
+        image: "investigation",
+        location: "CASE FILE 013",
+        speaker: "Narrator",
+
+        text:
+            "The investigation is now in your hands. Every detail matters. Every decision has consequences."
+    }
+];
+
+introduction[9].image = "interrogation";
+
+
+/* ========================================
+   9. HTML ELEMENTS
+======================================== */
+
+const screen = document.getElementById("screen");
+
+const hud = document.getElementById("hud");
+
+const background = document.getElementById("background");
+
+const modal = document.getElementById("modal");
+
+const toast = document.getElementById("toast");
+
+
+/* ========================================
+   10. RESET GAME
+======================================== */
+
+function resetGame(showMenu = false) {
+
+    Evidence_Count = 0;
+
+    Evidence_Collected = Array(10).fill(false);
+
+    Suspects_Questioned = 0;
+
+    Suspect_Questioned = Array(5).fill(false);
+
+    Secret_Revealed = false;
+
+    Selected_Suspect = "None";
+
+    Detective_Name = "";
+
+    currentScene = 1;
+
+    menuOpen = showMenu;
+
+    detectiveIndex = 0;
+
+    introIndex = 0;
+
+    activeEvidence = null;
+
+    activeSuspect = null;
+
+    activeAnswer = -1;
+
+    selectedEvidence = [];
+
+    zoomLevel = 1;
+
+    clearInterval(typingTimer);
+
+    clearTimeout(toastTimer);
+
+    toast.classList.remove("visible");
+
+    if (modal.open) {
+        modal.close();
+    }
+
+    render();
+
+    window.scrollTo(0,0);
+}
+
+
+/* ========================================
+   11. CONDITIONAL RULES
+======================================== */
+
+function canAnalyze() {
+
+    return Evidence_Count >= 4;
+}
+
+function canAccuse() {
+
+    return Suspects_Questioned >= 3;
+}
+
+function canConfront() {
+
+    return Secret_Revealed === true;
+}
+
+function hasEvidencePair(first,second) {
+
+    return Evidence_Collected[first] &&
+           Evidence_Collected[second];
+}
+
+
+/* ========================================
+   12. SCENE TRANSITIONS
+======================================== */
+
+function goToScene(nextScene) {
+
+    if (!allowedTransitions[currentScene]
+        ?.includes(nextScene)) {
+
+        return;
+    }
+
+    if (nextScene === 2 && Detective_Name === "") {
+        return;
+    }
+
+    if (nextScene === 10 && !canAnalyze()) {
+        return;
+    }
+
+    if (nextScene === 11 && !canConfront()) {
+        return;
+    }
+
+    if (nextScene === 12 && !canAccuse()) {
+        return;
+    }
+
+    currentScene = nextScene;
+
+    activeEvidence = null;
+
+    activeSuspect = null;
+
+    activeAnswer = -1;
+
+    selectedEvidence = [];
+
+    zoomLevel = 1;
+
+    if (roomEvidence[nextScene]) {
+
+        activeEvidence = roomEvidence[nextScene][0];
+    }
+
+    render();
+
+    window.scrollTo(0,0);
+}
+
+
+/* ========================================
+   13. EVIDENCE COLLECTION
+======================================== */
+
+function collectEvidence(index) {
+
+    if (!roomEvidence[currentScene]?.includes(index)) {
+        return;
+    }
+
+    if (activeEvidence !== index) {
+        return;
+    }
+
+    if (Evidence_Collected[index] === false) {
+
+        Evidence_Collected[index] = true;
+
+        Evidence_Count++;
+
+        notify("New evidence added to your case files.");
+
+    } else {
+
+        notify("This evidence is already collected.");
+    }
+
+    updateHUD();
+
+    const viewer =
+        document.querySelector(".evidence-image");
+
+    if (viewer && !viewer.querySelector(".clue-marker")) {
+
+        viewer.insertAdjacentHTML(
+            "beforeend",
+            markerHTML(evidence[index].id)
+        );
+    }
+
+    const file = document.querySelector(
+        `[data-action="inspect:${index}"]`
+    );
+
+    if (file) {
+
+        file.textContent =
+            evidence[index].id +
+            " — " +
+            evidence[index].name +
+            " ✓";
+    }
+
+    const feedback =
+        document.getElementById("clueFeedback");
+
+    if (feedback) {
+
+        feedback.textContent = evidence[index].note;
+    }
+}
+
+
+/* ========================================
+   14. POINT-AND-CLICK DETECTION
+======================================== */
+
+function inspectImage(event,element) {
+
+    const index = Number(element.dataset.evidence);
+
+    if (
+        activeEvidence !== index ||
+        !roomEvidence[currentScene]?.includes(index)
+    ) {
+        return;
+    }
+
+    const bounds = element.querySelector("img").getBoundingClientRect();
+
+    const x =
+        (event.clientX - bounds.left) /
+        bounds.width * 100;
+
+    const y =
+        (event.clientY - bounds.top) /
+        bounds.height * 100;
+
+    if (DEBUG_HOTSPOTS) {
+
+        notify(
+            "X: " + x.toFixed(1) +
+            "% | Y: " + y.toFixed(1) + "%"
+        );
+
+        console.log(evidence[index].id,{x,y});
+
+        return;
+    }
+
+    const area = HOTSPOTS[evidence[index].id];
+
+    const inside =
+
+        Math.abs(x-area.x) <= area.w/2 &&
+        Math.abs(y-area.y) <= area.h/2;
+
+    if (inside) {
+
+        collectEvidence(index);
+
+    } else {
+
+        notify(
+            "Nothing significant here. Keep looking.",
+            true
+        );
+    }
+}
+
+
+/* ========================================
+   15. SUSPECT INTERVIEWS
+======================================== */
+
+function openSuspect(index) {
+
+    if (currentScene !== 6 || !suspects[index]) {
+        return;
+    }
+
+    activeSuspect = index;
+
+    activeAnswer = -1;
+
+    render(false);
+}
+
+function questionSuspect(index) {
+
+    if (
+        currentScene !== 6 ||
+        activeSuspect === null ||
+        !questions[index]
+    ) {
+        return;
+    }
+
+    if (!Suspect_Questioned[activeSuspect]) {
+
+        Suspect_Questioned[activeSuspect] = true;
+
+        Suspects_Questioned++;
+    }
+
+    activeAnswer = index;
+
+    render(false);
+}
+
+
+/* ========================================
+   16. EVIDENCE CONNECTIONS
+======================================== */
+
+function selectEvidence(index) {
+
+    if (
+        currentScene !== 10 ||
+        !canAnalyze() ||
+        !Evidence_Collected[index]
+    ) {
+        return;
+    }
+
+    if (selectedEvidence.includes(index)) {
+
+        selectedEvidence = selectedEvidence.filter(
+            value => value !== index
+        );
+
+    } else {
+
+        if (selectedEvidence.length >= 2) {
+
+            selectedEvidence.shift();
+        }
+
+        selectedEvidence.push(index);
+    }
+
+    render(false);
+}
+
+function connectEvidence() {
+
+    if (
+        currentScene !== 10 ||
+        !canAnalyze() ||
+        selectedEvidence.length !== 2
+    ) {
+        return;
+    }
+
+    const pair = [...selectedEvidence].sort(
+        (a,b) => a-b
+    );
+
+    if (
+        pair[0] === 0 &&
+        pair[1] === 6 &&
+        hasEvidencePair(0,6)
+    ) {
+
+        showModal(
+
+            "Physical Evidence Connection",
+
+            `<div class="location-grid">
+
+                <div>${evidenceGraphic(0)}</div>
+
+                <div>${evidenceGraphic(6)}</div>
+
+            </div>
+
+            <p>
+
+                The damaged accessory found near the
+                victim's desk is consistent with the
+                bracelet visible in the security photograph.
+
+                Compare the details carefully.
+
+            </p>`
+        );
+
+    } else if (
+        pair[0] === 3 &&
+        pair[1] === 4 &&
+        hasEvidencePair(3,4)
+    ) {
+
+        Secret_Revealed = true;
+
+        render(false);
+
+        showModal(
+
+            "A Hidden Business Connection",
+
+            `<div class="location-grid">
+
+                <div>${evidenceGraphic(3)}</div>
+
+                <div>${evidenceGraphic(4)}</div>
+
+            </div>
+
+            <p>
+
+                The contract and phone messages establish
+                that Claire shared confidential information
+                without authorization.
+
+                Richard discovered the betrayal.
+
+            </p>
+
+            <p style="color:var(--gold)">
+
+                Final Confrontation unlocked.
+
+            </p>`
+        );
+
+    } else {
+
+        notify(
+            "These files do not establish a new connection.",
+            true
+        );
+    }
+}
+
+
+/* ========================================
+   17. FINAL ACCUSATION
+======================================== */
+
+function submitAccusation() {
+
+    if (
+        currentScene !== 12 ||
+        !canAccuse() ||
+        Selected_Suspect === "None"
+    ) {
+        return;
+    }
+
+    if (!suspects.some(
+        person => person.name === Selected_Suspect
+    )) {
+        return;
+    }
+
+    const allCriticalEvidence =
+
+        criticalEvidence.every(
+            index => Evidence_Collected[index]
+        );
+
+    if (Selected_Suspect !== "Claire Monroe") {
+
+        currentScene = "END_03";
+
+    } else if (allCriticalEvidence) {
+
+        currentScene = "END_01";
+
+    } else {
+
+        currentScene = "END_02";
+    }
+
+    if (modal.open) {
+        modal.close();
+    }
+
+    render();
+
+    window.scrollTo(0,0);
+}
+
+
+/* ========================================
+   18. UI HELPERS
+======================================== */
+
+function button(
+    label,
+    action,
+    disabled = false,
+    className = ""
+) {
+
+    return `
+
+        <button
+
+            class="${className}"
+
+            data-action="${action}"
+
+            ${disabled ? "disabled" : ""}
+
+        >
+
+            ${label}
+
+        </button>
+    `;
+}
+
+function setBackground(key) {
+
+    background.style.backgroundImage =
+
+        ASSETS[key]
+
+        ? `url("${ASSETS[key]}")`
+
+        : "none";
+}
+
+function imageHTML(key,alt = "") {
+
+    return `
+
+        <img
+
+            src="${ASSETS[key]}"
+            ${key === "win" ? `onerror="this.onerror=null;this.src='images/%20ending-win.png'"` : ""}
+
+            alt="${alt}"
+
+            draggable="false"
+
+        >
+    `;
+}
+
+function returnButton() {
+
+    return button(
+
+        "← Return to Investigation Hub",
+
+        "go:3",
+
+        false,
+
+        "return-button"
+    );
+}
+
+function notify(message,error = false) {
+
+    clearTimeout(toastTimer);
+
+    toast.textContent = message;
+
+    toast.className =
+        error ? "visible error" : "visible";
+
+    toastTimer = setTimeout(() => {
+
+        toast.classList.remove("visible");
+
+    },3500);
+}
+
+function showModal(title,content) {
+
+    modal.innerHTML = `
+
+        <div class="modal-header">
+
+            <h2>${title}</h2>
+
+            ${button("Close ×","closeModal")}
+
+        </div>
+
+        ${content}
+    `;
+
+    if (!modal.open) {
+
+        modal.showModal();
+    }
+}
+
+function showProfile(key,title) {
+
+    showModal(
+
+        title,
+
+        imageHTML(key,title)
+    );
+}
+
+
+/* ========================================
+   19. TYPEWRITER EFFECT
+======================================== */
+
+function typeDialogue(text) {
+
+    clearInterval(typingTimer);
+
+    const target =
+        document.getElementById("typedText");
+
+    if (!target) {
+        return;
+    }
+
+    target.dataset.fullText = text;
+
+    if (
+        !animationEnabled ||
+        window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches
+    ) {
+
+        target.textContent = text;
+
+        return;
+    }
+
+    let position = 0;
+
+    target.textContent = "";
+
+    typingTimer = setInterval(() => {
+
+        position++;
+
+        target.textContent =
+            text.slice(0,position);
+
+        if (position >= text.length) {
+
+            clearInterval(typingTimer);
+        }
+
+    },20);
+}
+
+function finishDialogue() {
+
+    clearInterval(typingTimer);
+
+    const target =
+        document.getElementById("typedText");
+
+    if (target) {
+
+        target.textContent =
+            target.dataset.fullText || "";
+    }
+}
+
+
+/* ========================================
+   20. GAME HUD
+======================================== */
+
+function updateHUD() {
+
+    hud.classList.toggle("hidden",menuOpen);
+
+    hud.innerHTML = `
+
+        <strong class="hud-title">
+
+            CASE 013
+
+        </strong>
+
+        <div class="hud-item">
+
+            DETECTIVE
+
+            <strong>
+
+                ${Detective_Name || "Not selected"}
+
+            </strong>
+
+        </div>
+
+        <div class="hud-item">
+
+            EVIDENCE
+
+            <strong>${Evidence_Count}/10</strong>
+
+            <div class="progress">
+
+                <span style="width:${Evidence_Count*10}%">
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="hud-item">
+
+            INTERVIEWS
+
+            <strong>${Suspects_Questioned}/5</strong>
+
+            <div class="progress">
+
+                <span style="width:${Suspects_Questioned*20}%">
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="hud-item">
+
+            BUSINESS CONNECTION
+
+            <strong>
+
+                ${Secret_Revealed
+                    ? "Revealed"
+                    : "Unknown"}
+
+            </strong>
+
+        </div>
+
+        <div class="hud-item">
+
+            ACCUSED
+
+            <strong>${Selected_Suspect}</strong>
+
+        </div>
+
+        <div class="hud-actions">
+
+            ${button("Case Files","archive")}
+
+            ${button("Settings","settings")}
+
+        </div>
+    `;
+}
+
+
+/* ========================================
+   21. MAIN MENU
+======================================== */
+
+function renderMenu() {
+
+    return `
+
+        <section class="main-menu">
+
+            <div class="menu-art">
+
+                <img
+
+                    src="${ASSETS.main}"
+
+                    alt="CASE 013 — The Grand Noir Hotel"
+
+                    onerror="
+                        this.parentElement.classList.add('hidden');
+                        document.getElementById('menuFallback')
+                            .classList.remove('hidden');
+                    "
+
+                >
+
+                <button
+
+                    class="menu-hotspot menu-new"
+
+                    data-action="newGame"
+
+                    aria-label="New Game"
+
+                ></button>
+
+                <button
+
+                    class="menu-hotspot menu-help"
+
+                    data-action="help"
+
+                    aria-label="How to Play"
+
+                ></button>
+
+                <button
+
+                    class="menu-hotspot menu-settings"
+
+                    data-action="settings"
+
+                    aria-label="Settings"
+
+                ></button>
+
+            </div>
+
+            <div id="menuFallback"
+                 class="menu-fallback hidden">
+
+                <div class="eyebrow">
+
+                    An Interactive Detective Thriller
+
+                </div>
+
+                <h1>CASE 013</h1>
+
+                <h2>THE GRAND NOIR HOTEL</h2>
+
+                <p>
+
+                    Five suspects. Ten pieces of evidence.
+                    One truth waiting to be uncovered.
+
+                </p>
+
+                ${button("NEW GAME","newGame")}
+
+                ${button("HOW TO PLAY","help")}
+
+                ${button("SETTINGS","settings")}
+
+            </div>
+
+        </section>
+    `;
+}
+
+
+/* ========================================
+   22. DETECTIVE SELECTION
+======================================== */
+
+function renderDetectiveSelection() {
+
+    const detective = detectives[detectiveIndex];
+
+    return `
+
+        <div class="eyebrow">
+
+            SCENE_01 — Character Selection
+
+        </div>
+
+        <h1 class="section-title">
+
+            Choose Your Detective
+
+        </h1>
+
+        <div class="profile-art">
+
+            ${imageHTML(
+                "detectives",
+                "Four selectable detectives"
+            )}
+
+            ${detectives.map((person,index) => `
+
+                <button
+
+                    class="detective-choice
+                        ${detectiveIndex === index
+                            ? "selected"
+                            : ""}"
+
+                    style="left:${index*25+.5}%"
+
+                    data-action="detective:${index}"
+
+                    aria-label="${person.name}"
+
+                ></button>
+
+            `).join("")}
+
+        </div>
+
+        <div class="selection-footer panel">
+
+            <div class="name-buttons">
+
+                ${detectives.map((person,index) =>
+
+                    button(
+
+                        person.name,
+
+                        "detective:"+index,
+
+                        false,
+
+                        detectiveIndex === index
+                            ? "selected"
+                            : ""
+                    )
+
+                ).join("")}
+
+            </div>
+
+            <h2>${detective.name}</h2>
+
+            <p>${detective.description}</p>
+
+            ${button(
+                "Confirm Detective",
+                "confirmDetective",
+                false,
+                "primary"
+            )}
+
+            ${button("Back to Menu","menu")}
+
+        </div>
+    `;
+}
+
+
+/* ========================================
+   23. CINEMATIC INTRO
+======================================== */
+
+function renderIntroduction() {
+
+    const slide = introduction[introIndex];
+
+    const isProfileSlide = ["team", "suspects", "witnesses"].includes(slide.image);
+    setBackground(isProfileSlide ? "interrogation" : slide.image);
+
+    return `
+
+        <section class="cinematic intro-layout ${isProfileSlide ? "" : "intro-final"}">
+            ${isProfileSlide ? `<div class="intro-art">${imageHTML(slide.image, slide.location)}</div>` : ""}
+
+            <div class="scene-location">
+
+                ${slide.location}
+
+            </div>
+
+            <div class="dialogue">
+
+                <div class="speaker">
+
+                    ${slide.speaker}
+
+                </div>
+
+                <p id="typedText"
+                   class="dialogue-text"></p>
+
+                <div class="controls">
+
+                    ${button(
+                        "← Back",
+                        "introBack",
+                        introIndex === 0
+                    )}
+
+                    <small>
+
+                        ${introIndex+1}/${introduction.length}
+
+                    </small>
+
+                    <div class="spacer"></div>
+
+                    ${button("Show Text","finishText")}
+
+                    ${button("Skip Intro","go:3")}
+
+                    ${introIndex === introduction.length-1
+
+                        ? button(
+                            "Begin Investigation",
+                            "go:3",
+                            false,
+                            "primary"
+                        )
+
+                        : button(
+                            "Continue →",
+                            "introNext",
+                            false,
+                            "primary"
+                        )
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+    `;
+}
+
+
+/* ========================================
+   24. INVESTIGATION HUB
+======================================== */
+
+function renderHub() {
+
+    const destinations = [
+
+        {
+            scene:4,
+            image:"suite",
+            description:"Search the VIP suite."
+        },
+
+        {
+            scene:5,
+            image:"restaurant",
+            description:"Review witness accounts."
+        },
+
+        {
+            scene:6,
+            image:"interrogation",
+            description:"Question the persons of interest."
+        },
+
+        {
+            scene:7,
+            image:"security",
+            description:"Examine hotel surveillance and records."
+        },
+
+        {
+            scene:8,
+            image:"office",
+            description:"Investigate confidential documents."
+        },
+
+        {
+            scene:9,
+            image:"laboratory",
+            description:"Examine forensic findings."
+        },
+
+        {
+            scene:10,
+            image:"board",
+            description:"Requires 4 collected evidence items."
+        },
+
+        {
+            scene:12,
+            image:"accusation",
+            description:"Requires 3 different suspect interviews."
+        }
+    ];
+
+    return `
+
+        <div class="eyebrow">
+
+            SCENE_03 — Investigation Headquarters
+
+        </div>
+
+        <h1 class="section-title">
+
+            Your next move, Detective.
+
+        </h1>
+
+        <p>
+
+            Search the hotel. Question the suspects.
+            Look beyond the obvious.
+
+        </p>
+
+        <div class="location-grid">
+
+            ${destinations.map(item => {
+
+                const locked =
+
+                    (item.scene === 10 && !canAnalyze()) ||
+
+                    (item.scene === 12 && !canAccuse());
+
+                return `
+
+                    <button
+
+                        class="location-card"
+
+                        style="background-image:
+                            url('${ASSETS[item.image]}')"
+
+                        data-action="go:${item.scene}"
+
+                        ${locked ? "disabled" : ""}
+
+                    >
+
+                        <span class="eyebrow">
+
+                            ${locked ? "LOCKED" : "AVAILABLE"}
+
+                        </span>
+
+                        <h3>${sceneTitles[item.scene]}</h3>
+
+                        <small>${item.description}</small>
+
+                    </button>
+                `;
+
+            }).join("")}
+
+        </div>
+
+        <div class="profile-buttons">
+
+            ${button("Meet Your Team","team")}
+
+            ${button("Suspect Profiles","profiles")}
+
+            ${button("Witness Profiles","witnesses")}
+
+            ${button("Case Timeline","timeline")}
+
+            ${button("Explore Hotel","explore")}
+
+        </div>
+    `;
+}
+
+
+/* ========================================
+   25. HOTEL EXPLORATION
+======================================== */
+
+function exploreHotel() {
+
+    const locations = [
+
+        ["lobby","Hotel Lobby"],
+        ["corridor","Hotel Corridor"],
+        ["vipCorridor","VIP Corridor"],
+        ["serviceCorridor","Service Corridor"],
+        ["bar","Hotel Bar"],
+        ["restaurant","Restaurant"],
+        ["rooftop","Rooftop"],
+        ["basement","Basement"]
+    ];
+
+    showModal(
+
+        "Explore The Grand Noir Hotel",
+
+        `<p>
+
+            Review the hotel surroundings.
+            Return to the investigation hub to examine evidence.
+
+        </p>
+
+        <div class="location-grid">
+
+            ${locations.map(location => `
+
+                <button
+
+                    class="location-card"
+
+                    style="background-image:
+                        url('${ASSETS[location[0]]}')"
+
+                    data-action="location:${location[0]}"
+
+                >
+
+                    <h3>${location[1]}</h3>
+
+                </button>
+
+            `).join("")}
+
+        </div>`
+    );
+}
+
+function showTimeline() {
+
+    showModal(
+
+        "CASE 013 — Preliminary Investigation Record",
+
+        `<div class="panel">
+
+            <p><strong>7:00 PM</strong> — Richard arrives at the hotel.</p>
+
+            <p><strong>7:15 PM</strong> — VIP suite check-in.</p>
+
+            <p><strong>8:00 PM</strong> — Dinner with Adrian Blackwood.</p>
+
+            <p><strong>9:30 PM</strong> — Meeting with Victor Sterling.</p>
+
+            <p><strong>10:15 PM</strong> — Last confirmed sighting.</p>
+
+            <p><strong>10:30–11:00 PM</strong> — Estimated time of death.</p>
+
+            <p><strong>11:30 PM</strong> — Body discovered by the housekeeper.</p>
+
+        </div>`
+    );
+}
+
+
+/* ========================================
+   26. EVIDENCE GRAPHICS
+======================================== */
+
+const evidenceAspectRatios = {
+    E01: 1.77683316,
+    E02: 1.77683316,
+    E03: 1.77577046,
+    E04: 1.77683316,
+    E05: 1.77683316,
+    E06: 1.77683316,
+    E07: 1.77577046,
+    E08: 1.50000000,
+    E09: 1.50000000,
+    E10: 1.50000000
+};
+
+function evidenceWidth(index, zoom) {
+    const ratio = evidenceAspectRatios[evidence[index].id];
+    return `min(${zoom * 100}%, ${55 * ratio * zoom}vh)`;
+}
+
+function evidenceGraphic(index) {
+
+    return imageHTML(
+
+        evidence[index].id,
+
+        evidence[index].name
+    );
+}
+
+function markerHTML(id) {
+
+    const area = HOTSPOTS[id];
+
+    return `
+
+        <span
+
+            class="clue-marker"
+
+            style="
+
+                left:${area.x}%;
+
+                top:${area.y}%;
+
+                width:${area.w}%;
+
+                height:${area.h}%;
+
+            "
+
+        ></span>
+    `;
+}
+
+
+/* ========================================
+   27. EVIDENCE INVESTIGATION SCREEN
+======================================== */
+
+function renderEvidenceRoom() {
+
+    const indices = roomEvidence[currentScene];
+
+    const item = evidence[activeEvidence];
+
+    return `
+
+        <div class="eyebrow">
+
+            SCENE_${String(currentScene).padStart(2,"0")}
+
+            — The Grand Noir Hotel
+
+        </div>
+
+        <h1 class="section-title">
+
+            ${sceneTitles[currentScene]}
+
+        </h1>
+
+        <div class="investigation-layout">
+
+            <aside class="file-list">
+
+                <div class="eyebrow">
+
+                    Investigation Files
+
+                </div>
+
+                ${indices.map(index => button(
+
+                    evidence[index].id +
+
+                    " — " +
+
+                    evidence[index].name +
+
+                    (Evidence_Collected[index] ? " ✓" : ""),
+
+                    "inspect:"+index,
+
+                    false,
+
+                    activeEvidence === index
+                        ? "active"
+                        : ""
+
+                )).join("")}
+
+                <p class="evidence-hint">
+
+                    Inspect the scene or document carefully.
+                    Select a detail directly on the image.
+
+                </p>
+
+                ${currentScene === 5
+
+                    ? button(
+                        "Witness Profiles",
+                        "witnesses"
+                    )
+
+                    : ""
+                }
+
+            </aside>
+
+            <section class="viewer">
+
+                <div class="viewer-header">
+
+                    <div>
+
+                        <div class="eyebrow">
+
+                            ${item.id} — ${item.type}
+
+                        </div>
+
+                        <h3>${item.name}</h3>
+
+                    </div>
+
+                    <div class="spacer"></div>
+
+                    ${button("−","zoomOut")}
+
+                    <small id="zoomLabel">
+
+                        ${Math.round(zoomLevel*100)}%
+
+                    </small>
+
+                    ${button("+","zoomIn")}
+
+                    ${button("Hint","hint")}
+
+                </div>
+
+                <div class="evidence-scroll">
+
+                    <div
+
+                        class="evidence-image"
+
+                        data-evidence="${activeEvidence}"
+
+                        style="width:${evidenceWidth(activeEvidence, zoomLevel)}"
+
+                    >
+
+                        ${evidenceGraphic(activeEvidence)}
+
+                        ${Evidence_Collected[activeEvidence]
+
+                            ? markerHTML(item.id)
+
+                            : ""
+                        }
+
+                    </div>
+
+                </div>
+
+                <p class="evidence-hint">
+
+                    Observe. Zoom in. Investigate.
+                    The important detail may not be obvious.
+
+                </p>
+
+                <div class="feedback" id="clueFeedback">
+
+                    ${Evidence_Collected[activeEvidence]
+
+                        ? item.note
+
+                        : ""
+                    }
+
+                </div>
+
+            </section>
+
+        </div>
+
+        ${returnButton()}
+    `;
+}
+
+
+/* ========================================
+   28. SUSPECT INTERROGATIONS
+======================================== */
+
+function renderInterrogation() {
+
+    const person = activeSuspect === null
+
+        ? null
+
+        : suspects[activeSuspect];
+
+    return `
+
+        <div class="eyebrow">
+
+            SCENE_06 — Suspect Interrogations
+
+        </div>
+
+        <h1 class="section-title">
+
+            The Interrogation Room
+
+        </h1>
+
+        ${button("View Suspect Profiles","profiles")}
+
+        <div class="suspect-tabs">
+
+            ${suspects.map((suspect,index) =>
+
+                button(
+
+                    suspect.name +
+
+                    "<br><small>" +
+
+                    (Suspect_Questioned[index]
+                        ? "Interviewed"
+                        : "Not interviewed") +
+
+                    "</small>",
+
+                    "suspect:"+index,
+
+                    false,
+
+                    activeSuspect === index
+                        ? "active"
+                        : ""
+
+                )
+
+            ).join("")}
+
+        </div>
+
+        ${person ? `
+
+            <div class="interview-layout">
+
+                <div
+
+                    class="portrait"
+
+                    style="background-image:
+                        url('${ASSETS[
+                            person.image || "interrogation"
+                        ]}')"
+
+                ></div>
+
+                <div class="panel">
+
+                    <div class="eyebrow">
+
+                        Interview in Progress
+
+                    </div>
+
+                    <h2>${person.name}</h2>
+
+                    <p class="muted">${person.role}</p>
+
+                    <div class="dialogue">
+
+                        <div class="speaker">
+
+                            ${person.name}
+
+                        </div>
+
+                        <p
+
+                            id="typedText"
+
+                            class="dialogue-text"
+
+                        ></p>
+
+                        ${button("Show Text","finishText")}
+
+                    </div>
+
+                    <div class="question-list">
+
+                        ${questions.map((question,index) =>
+
+                            button(
+                                question,
+                                "question:"+index
+                            )
+
+                        ).join("")}
+
+                        ${button(
+                            "End Interview",
+                            "endInterview"
+                        )}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        ` : `
+
+            <div class="profile-art">
+
+                ${imageHTML(
+                    "suspects",
+                    "Suspect profiles"
+                )}
+
+            </div>
+
+            <div class="panel">
+
+                Select a suspect to begin questioning.
+
+            </div>
+
+        `}
+
+        ${returnButton()}
+    `;
+}
+
+
+/* ========================================
+   29. EVIDENCE ARCHIVE
+======================================== */
+
+function evidenceNotes(analysis = false) {
+
+    const collected = evidence
+
+        .map((item,index) => ({item,index}))
+
+        .filter(entry =>
+            Evidence_Collected[entry.index]
+        );
+
+    if (collected.length === 0) {
+
+        return "<p>No evidence collected yet.</p>";
+    }
+
+    return `
+
+        <div class="board-grid">
+
+            ${collected.map(entry => `
+
+                <button
+
+                    class="evidence-note
+
+                        ${analysis &&
+                          selectedEvidence.includes(entry.index)
+
+                            ? "selected"
+
+                            : ""
+                        }
+
+                    "
+
+                    data-action="${
+                        analysis
+                            ? "selectEvidence"
+                            : "review"
+                    }:${entry.index}"
+
+                >
+
+                    ${evidenceGraphic(entry.index)}
+
+                    <p>
+
+                        <strong>${entry.item.id}</strong>
+
+                        <br>
+
+                        ${entry.item.name}
+
+                    </p>
+
+                </button>
+
+            `).join("")}
+
+        </div>
+    `;
+}
+
+function openArchive() {
+
+    showModal(
+
+        "Case Files — "+Evidence_Count+"/10",
+
+        `<div class="board">
+
+            ${evidenceNotes()}
+
+        </div>`
+    );
+}
+
+function reviewEvidence(index) {
+
+    if (!Evidence_Collected[index]) {
+        return;
+    }
+
+    showModal(
+
+        evidence[index].id+" — "+evidence[index].name,
+
+        `<div class="controls">
+
+            ${button("−","archiveZoomOut")}
+
+            ${button("+","archiveZoomIn")}
+
+        </div>
+
+        <div class="evidence-scroll">
+
+            <div id="archiveImage" data-evidence="${index}" data-zoom="1" style="width:${evidenceWidth(index, 1)}">
+
+                ${evidenceGraphic(index)}
+
+            </div>
+
+        </div>
+
+        <p>${evidence[index].note}</p>
+
+        ${button("← Back to Case Files","archive")}`
+    );
+}
+
+
+/* ========================================
+   30. EVIDENCE ANALYSIS
+======================================== */
+
+function renderAnalysis() {
+
+    return `
+
+        <div class="eyebrow">
+
+            SCENE_10 — Evidence Analysis
+
+        </div>
+
+        <h1 class="section-title">
+
+            Connecting the Evidence
+
+        </h1>
+
+        <p>
+
+            Select two collected files that you believe
+            are connected. Examine the details before
+            making a connection.
+
+        </p>
+
+        <div class="board">
+
+            ${evidenceNotes(true)}
+
+        </div>
+
+        <div class="panel analysis-panel">
+
+            <h2>Selected Evidence</h2>
+
+            <p>
+
+                ${selectedEvidence.length
+
+                    ? selectedEvidence.map(index =>
+
+                        evidence[index].id +
+
+                        " — " +
+
+                        evidence[index].name
+
+                    ).join(" + ")
+
+                    : "Select two files from the board."
+                }
+
+            </p>
+
+            ${button(
+
+                "Establish Connection",
+
+                "connect",
+
+                selectedEvidence.length !== 2,
+
+                "primary"
+
+            )}
+
+            ${button(
+
+                "Clear Selection",
+
+                "clearSelection"
+
+            )}
+
+            ${button(
+
+                "Review Case Files",
+
+                "archive"
+
+            )}
+
+            <p>
+
+                Business connection:
+
+                <strong style="color:var(--gold)">
+
+                    ${Secret_Revealed
+                        ? "Revealed"
+                        : "Not established"}
+
+                </strong>
+
+            </p>
+
+            ${button(
+
+                "Final Confrontation",
+
+                "go:11",
+
+                !canConfront(),
+
+                "primary"
+
+            )}
+
+        </div>
+
+        ${returnButton()}
+    `;
+}
+
+
+/* ========================================
+   31. FINAL CONFRONTATION
+======================================== */
+
+function renderConfrontation() {
+
+    setBackground("interrogation");
+
+    return `
+
+        <section class="cinematic confrontation-layout">
+
+            <div class="scene-location">
+
+                SCENE_11 — Final Confrontation
+
+            </div>
+
+            <div class="confrontation-portrait">
+                ${imageHTML("Claire", "Claire Monroe")}
+            </div>
+
+            <div class="dialogue">
+
+                <div class="speaker">
+
+                    Detective ${Detective_Name}
+
+                </div>
+
+                <p>
+
+                    Richard discovered that you shared
+                    confidential business information.
+
+                    The contract and the messages establish
+                    that he intended to confront you.
+
+                </p>
+
+                <div class="speaker">
+
+                    Claire Monroe
+
+                </div>
+
+                <p id="typedText"
+                   class="dialogue-text"></p>
+
+                ${button("Show Text","finishText")}
+
+                ${returnButton()}
+
+            </div>
+
+        </section>
+    `;
+}
+
+
+/* ========================================
+   32. FINAL ACCUSATION
+======================================== */
+
+function renderAccusation() {
+
+    return `
+
+        <div class="eyebrow">
+
+            SCENE_12 — Final Accusation
+
+        </div>
+
+        <h1 class="section-title">
+
+            Who is responsible?
+
+        </h1>
+
+        <div class="profile-art">
+
+            ${imageHTML(
+                "suspects",
+                "Five suspects"
+            )}
+
+        </div>
+
+        <div class="accusation-options">
+
+            ${suspects.map((person,index) =>
+
+                button(
+
+                    person.name +
+
+                    "<br><small>"+person.role+"</small>",
+
+                    "select:"+index,
+
+                    false,
+
+                    Selected_Suspect === person.name
+
+                        ? "selected"
+
+                        : ""
+
+                )
+
+            ).join("")}
+
+        </div>
+
+        <div class="panel" style="text-align:center">
+
+            <p>
+
+                Selected suspect:
+
+                <strong>${Selected_Suspect}</strong>
+
+            </p>
+
+            <p>
+
+                Your accusation must be supported by
+                the evidence you have collected.
+
+            </p>
+
+            ${button(
+
+                "Submit Final Accusation",
+
+                "confirmAccusation",
+
+                Selected_Suspect === "None",
+
+                "primary"
+
+            )}
+
+            ${button(
+                "Continue Investigating",
+                "go:3"
+            )}
+
+        </div>
+    `;
+}
+
+
+/* ========================================
+   33. THREE DIFFERENT ENDINGS
+======================================== */
+
+function renderEnding() {
+
+    let title;
+
+    let description;
+
+    let image;
+
+    let label;
+
+    if (currentScene === "END_01") {
+
+        title = "Case Solved";
+
+        label = "THE TRUTH REVEALED";
+
+        image = "win";
+
+        description =
+
+            "Claire Monroe betrayed Richard Blackwood by sharing confidential business information for personal financial gain. When Richard discovered the betrayal, Claire confronted him in his suite. The access records, security photograph, damaged bracelet, forensic findings and housekeeping request establish her involvement. Victor's apparent motive had distracted the investigation from the truth. Case 013 is closed.";
+
+    } else if (currentScene === "END_02") {
+
+        title = "Unresolved Case";
+
+        label = "INSUFFICIENT EVIDENCE";
+
+        image = "neutral";
+
+        description =
+
+            "Your investigation identifies the correct suspect, but the evidence is incomplete. Suspicion alone cannot establish the truth. Case 013 remains unresolved.";
+
+    } else {
+
+        title = "Wrong Accusation";
+
+        label = "THE TRUTH REMAINS HIDDEN";
+
+        image = "fail";
+
+        description =
+
+            "Your investigation has reached an incorrect conclusion. The evidence was misunderstood, and the real offender has escaped accountability. The Grand Noir Hotel still holds its secret.";
+    }
+
+    setBackground(image);
+
+    return `
+
+        <section class="ending">
+
+            <div class="eyebrow">
+
+                ${currentScene} — ${label}
+
+            </div>
+
+            <h1>${title}</h1>
+
+            <div class="dialogue">
+
+                <p>${description}</p>
+
+                <div class="ending-stats">
+
+                    <div>
+
+                        <strong>${Evidence_Count}/10</strong>
+
+                        Evidence Collected
+
+                    </div>
+
+                    <div>
+
+                        <strong>${Suspects_Questioned}/5</strong>
+
+                        Suspects Interviewed
+
+                    </div>
+
+                    <div>
+
+                        <strong>${Selected_Suspect}</strong>
+
+                        Accused Suspect
+
+                    </div>
+
+                </div>
+
+                ${currentScene === "END_01"
+
+                    ? button(
+                        "View Final Arrest",
+                        "arrest"
+                    )
+
+                    : ""
+                }
+
+                ${button(
+
+                    "Restart Game",
+
+                    "restart",
+
+                    false,
+
+                    "primary"
+
+                )}
+
+                ${button("Main Menu","menu")}
+
+            </div>
+
+        </section>
+    `;
+}
+
+
+/* ========================================
+   34. SETTINGS AND INSTRUCTIONS
+======================================== */
+
+function openSettings() {
+
+    showModal(
+
+        "Game Settings",
+
+        `<p>Cinematic Animations</p>
+
+        ${button(
+
+            animationEnabled
+
+                ? "Animations: ON"
+
+                : "Animations: OFF",
+
+            "toggleAnimations"
+
+        )}
+
+        <hr>
+
+        ${button("Toggle Full Screen","fullscreen")}
+
+        ${!menuOpen
+
+            ? `<hr>
+
+                ${button(
+                    "Return to Main Menu",
+                    "confirmMenu"
+                )}
+
+                <details class="debug-details">
+
+                    <summary>State Details</summary>
+
+                    <p>Current State: ${currentScene}</p>
+
+                    <p>Evidence_Count: ${Evidence_Count}</p>
+
+                    <p>
+
+                        Evidence_Collected:
+
+                        ${JSON.stringify(Evidence_Collected)}
+
+                    </p>
+
+                    <p>
+
+                        Suspects_Questioned:
+
+                        ${Suspects_Questioned}
+
+                    </p>
+
+                    <p>
+
+                        Suspect_Questioned:
+
+                        ${JSON.stringify(Suspect_Questioned)}
+
+                    </p>
+
+                    <p>Secret_Revealed: ${Secret_Revealed}</p>
+
+                    <p>Selected_Suspect: ${Selected_Suspect}</p>
+
+                    <p>Detective_Name: ${Detective_Name}</p>
+
+                </details>`
+
+            : ""
+        }`
+    );
+}
+
+function openHelp() {
+
+    showModal(
+
+        "How to Play",
+
+        `<p>
+
+            You are the lead detective investigating
+            the death of Richard Blackwood at
+            The Grand Noir Hotel.
+
+        </p>
+
+        <ol style="line-height:2">
+
+            <li>Choose your detective.</li>
+
+            <li>Meet your investigation team.</li>
+
+            <li>Review the case briefing.</li>
+
+            <li>Explore investigation areas.</li>
+
+            <li>Inspect photographs and documents.</li>
+
+            <li>Click suspicious details directly on the images.</li>
+
+            <li>Use zoom to examine smaller details.</li>
+
+            <li>Question the suspects.</li>
+
+            <li>Collect at least four evidence items to unlock Evidence Analysis.</li>
+
+            <li>Select two related evidence files to establish a connection.</li>
+
+            <li>Interview at least three different suspects to unlock Final Accusation.</li>
+
+            <li>Accuse the suspect you believe is responsible.</li>
+
+        </ol>
+
+        <p>
+
+            Incorrect clicks do not remove progress.
+            Evidence and suspect interviews cannot
+            be counted twice.
+
+        </p>
+
+        <p>
+
+            Your decisions determine how the investigation ends.
+
+        </p>`
+    );
+}
+
+
+/* ========================================
+   35. MAIN RENDER FUNCTION
+======================================== */
+
+function render(animate = true) {
+
+    clearInterval(typingTimer);
+
+    updateHUD();
+
+    screen.className =
+
+        (menuOpen ? "menu-screen " : "") +
+
+        (animate && animationEnabled ? "fade" : "");
+
+    let content = "";
+
+    if (menuOpen) {
+
+        content = renderMenu();
+
+    } else if (typeof currentScene === "string") {
+
+        content = renderEnding();
+
+    } else {
+
+        setBackground(
+            sceneBackgrounds[currentScene] || "hotel"
+        );
+
+        switch(currentScene) {
+
+            case 1:
+
+                content = renderDetectiveSelection();
+
+                break;
+
+            case 2:
+
+                content = renderIntroduction();
+
+                break;
+
+            case 3:
+
+                content = renderHub();
+
+                break;
+
+            case 4:
+            case 5:
+            case 7:
+            case 8:
+            case 9:
+
+                content = renderEvidenceRoom();
+
+                break;
+
+            case 6:
+
+                content = renderInterrogation();
+
+                break;
+
+            case 10:
+
+                content = renderAnalysis();
+
+                break;
+
+            case 11:
+
+                content = renderConfrontation();
+
+                break;
+
+            case 12:
+
+                content = renderAccusation();
+
+                break;
+        }
+    }
+
+    screen.innerHTML = content;
+
+    if (!menuOpen && currentScene === 2) {
+
+        typeDialogue(
+            introduction[introIndex].text
+        );
+    }
+
+    if (
+        currentScene === 6 &&
+        activeSuspect !== null
+    ) {
+
+        typeDialogue(
+
+            activeAnswer === -1
+
+                ? "What would you like to know, Detective?"
+
+                : suspects[activeSuspect]
+                    .answers[activeAnswer]
+        );
+    }
+
+    if (currentScene === 11) {
+
+        typeDialogue(
+
+            "I never expected Richard to discover it. But that does not prove what happened inside his suite. You still have to establish that, Detective."
+
+        );
+    }
+}
+
+
+/* ========================================
+   36. PLAYER ACTIONS
+======================================== */
+
+function handleAction(action) {
+
+    const parts = action.split(":");
+
+    const type = parts[0];
+
+    const index = Number(parts[1]);
+
+    switch(type) {
+
+        case "newGame":
+
+            resetGame(false);
+
+            break;
+
+        case "menu":
+
+            resetGame(true);
+
+            break;
+
+        case "confirmMenu":
+
+            showModal(
+
+                "Return to Main Menu?",
+
+                `<p>Your current investigation will be reset.</p>
+
+                ${button("Confirm","menu",false,"primary")}
+
+                ${button("Cancel","closeModal")}`
+            );
+
+            break;
+
+        case "help":
+
+            openHelp();
+
+            break;
+
+        case "settings":
+
+            openSettings();
+
+            break;
+
+        case "closeModal":
+
+            modal.close();
+
+            break;
+
+        case "toggleAnimations":
+
+            animationEnabled = !animationEnabled;
+
+            if (!animationEnabled) {
+
+                finishDialogue();
+            }
+
+            openSettings();
+
+            break;
+
+        case "fullscreen":
+
+            if (document.fullscreenElement) {
+
+                document.exitFullscreen()
+                    .catch(() => {});
+
+            } else if (
+                document.documentElement.requestFullscreen
+            ) {
+
+                document.documentElement
+                    .requestFullscreen()
+                    .catch(() => {
+                        notify("Full screen unavailable.");
+                    });
+            }
+
+            break;
+
+        case "detective":
+
+            if (
+                currentScene === 1 &&
+                detectives[index]
+            ) {
+
+                detectiveIndex = index;
+
+                render(false);
+            }
+
+            break;
+
+        case "confirmDetective":
+
+            if (currentScene === 1 && !menuOpen) {
+
+                Detective_Name =
+                    detectives[detectiveIndex].name;
+
+                goToScene(2);
+            }
+
+            break;
+
+        case "introNext":
+
+            if (
+                currentScene === 2 &&
+                introIndex < introduction.length-1
+            ) {
+
+                introIndex++;
+
+                render();
+            }
+
+            break;
+
+        case "introBack":
+
+            if (
+                currentScene === 2 &&
+                introIndex > 0
+            ) {
+
+                introIndex--;
+
+                render();
+            }
+
+            break;
+
+        case "finishText":
+
+            finishDialogue();
+
+            break;
+
+        case "go":
+
+            goToScene(index);
+
+            break;
+
+        case "team":
+
+            showProfile("team","Meet Your Team");
+
+            break;
+
+        case "profiles":
+
+            showProfile("suspects","Suspect Profiles");
+
+            break;
+
+        case "witnesses":
+
+            showProfile("witnesses","Witness Profiles");
+
+            break;
+
+        case "timeline":
+
+            showTimeline();
+
+            break;
+
+        case "explore":
+
+            exploreHotel();
+
+            break;
+
+        case "location":
+
+            if (ASSETS[parts[1]]) {
+
+                showModal(
+
+                    "The Grand Noir Hotel",
+
+                    imageHTML(parts[1],"Hotel location") +
+
+                    button("← Back","explore")
+                );
+            }
+
+            break;
+
+        case "inspect":
+
+            if (
+                roomEvidence[currentScene]
+                    ?.includes(index)
+            ) {
+
+                activeEvidence = index;
+
+                zoomLevel = 1;
+
+                render(false);
+            }
+
+            break;
+
+        case "zoomIn":
+        case "zoomOut":
+
+            if (activeEvidence !== null) {
+
+                zoomLevel = Math.max(
+
+                    1,
+
+                    Math.min(
+
+                        4,
+
+                        zoomLevel +
+
+                        (type === "zoomIn" ? .25 : -.25)
+                    )
+                );
+
+                const viewer =
+                    document.querySelector(".evidence-image");
+
+                if (viewer) {
+
+                    viewer.style.width =
+                        evidenceWidth(activeEvidence, zoomLevel);
+
+                    document.getElementById("zoomLabel")
+                        .textContent =
+                            Math.round(zoomLevel*100)+"%";
+                }
+            }
+
+            break;
+
+        case "archiveZoomIn":
+        case "archiveZoomOut":
+
+            const archiveImage =
+                document.getElementById("archiveImage");
+
+            if (archiveImage) {
+
+                const zoom = Math.max(1, Math.min(4,
+                    Number(archiveImage.dataset.zoom) +
+                    (type === "archiveZoomIn" ? .25 : -.25)));
+                archiveImage.dataset.zoom = String(zoom);
+                archiveImage.style.width = evidenceWidth(
+                    Number(archiveImage.dataset.evidence), zoom);
+            }
+
+            break;
+
+        case "hint":
+
+            if (
+                activeEvidence !== null &&
+                roomEvidence[currentScene]
+                    ?.includes(activeEvidence)
+            ) {
+
+                notify(evidence[activeEvidence].hint);
+            }
+
+            break;
+
+        case "suspect":
+
+            openSuspect(index);
+
+            break;
+
+        case "question":
+
+            questionSuspect(index);
+
+            break;
+
+        case "endInterview":
+
+            activeSuspect = null;
+
+            activeAnswer = -1;
+
+            render(false);
+
+            break;
+
+        case "archive":
+
+            openArchive();
+
+            break;
+
+        case "review":
+
+            reviewEvidence(index);
+
+            break;
+
+        case "selectEvidence":
+
+            selectEvidence(index);
+
+            break;
+
+        case "clearSelection":
+
+            selectedEvidence = [];
+
+            render(false);
+
+            break;
+
+        case "connect":
+
+            connectEvidence();
+
+            break;
+
+        case "select":
+
+            if (
+                currentScene === 12 &&
+                suspects[index]
+            ) {
+
+                Selected_Suspect = suspects[index].name;
+
+                render(false);
+            }
+
+            break;
+
+        case "confirmAccusation":
+
+            if (
+                currentScene === 12 &&
+                canAccuse() &&
+                Selected_Suspect !== "None"
+            ) {
+
+                showModal(
+
+                    "Confirm Your Decision",
+
+                    `<p>
+
+                        You are about to accuse
+
+                        <strong>${Selected_Suspect}</strong>.
+
+                    </p>
+
+                    <p>
+
+                        Are you certain your evidence
+                        supports this decision?
+
+                    </p>
+
+                    ${button(
+                        "Confirm Accusation",
+                        "accuse",
+                        false,
+                        "primary"
+                    )}
+
+                    ${button(
+                        "Reconsider",
+                        "closeModal"
+                    )}`
+                );
+            }
+
+            break;
+
+        case "accuse":
+
+            submitAccusation();
+
+            break;
+
+        case "arrest":
+
+            if (currentScene === "END_01") {
+
+                showProfile(
+                    "arrest",
+                    "CASE 013 — Final Arrest"
+                );
+            }
+
+            break;
+
+        case "restart":
+
+            resetGame(false);
+
+            break;
+    }
+}
+
+
+/* ========================================
+   37. EVENT LISTENERS
+======================================== */
+
+document.addEventListener("click",event => {
+
+    const actionElement =
+        event.target.closest("[data-action]");
+
+    if (actionElement) {
+
+        if (!actionElement.disabled) {
+
+            handleAction(
+                actionElement.dataset.action
+            );
+        }
+
+        return;
+    }
+
+    const evidenceElement =
+        event.target.closest("[data-evidence]");
+
+    if (evidenceElement) {
+
+        inspectImage(event,evidenceElement);
+    }
+});
+
+
+/* ========================================
+   38. INITIALIZE GAME
+======================================== */
+
+resetGame(true);
+
+</script>
+
+</body>
+</html>
+
